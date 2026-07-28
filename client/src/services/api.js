@@ -4,6 +4,7 @@ import axios from 'axios';
  * Axios instance configured with the backend API URL.
  * Uses Vite proxy in development (proxied to localhost:5000)
  * or the VITE_API_URL environment variable in production.
+ * Automatically attaches JWT token from localStorage to all requests.
  */
 const api = axios.create({
   baseURL: '/api',
@@ -12,6 +13,39 @@ const api = axios.create({
   },
   timeout: 10000,
 });
+
+/**
+ * Request interceptor to attach JWT token to every API request
+ */
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+/**
+ * Response interceptor to handle 401 errors globally
+ */
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 
 /**
  * Task API service

@@ -2,13 +2,13 @@ const { validationResult } = require('express-validator');
 const Task = require('../models/Task');
 
 /**
- * @desc    Get all tasks
+ * @desc    Get all tasks for the authenticated user
  * @route   GET /api/tasks
- * @access  Public
+ * @access  Private
  */
 const getTasks = async (req, res) => {
   try {
-    const tasks = await Task.find().sort({ createdAt: -1 });
+    const tasks = await Task.find({ user: req.user._id }).sort({ createdAt: -1 });
     res.status(200).json({
       success: true,
       count: tasks.length,
@@ -26,11 +26,11 @@ const getTasks = async (req, res) => {
 /**
  * @desc    Get a single task by ID
  * @route   GET /api/tasks/:id
- * @access  Public
+ * @access  Private
  */
 const getTask = async (req, res) => {
   try {
-    const task = await Task.findById(req.params.id);
+    const task = await Task.findOne({ _id: req.params.id, user: req.user._id });
 
     if (!task) {
       return res.status(404).json({
@@ -88,6 +88,7 @@ const createTask = async (req, res) => {
       description,
       completed,
       priority,
+      user: req.user._id,
     });
 
     res.status(201).json({
@@ -133,8 +134,8 @@ const updateTask = async (req, res) => {
     if (completed !== undefined) updateFields.completed = completed;
     if (priority !== undefined) updateFields.priority = priority;
 
-    const task = await Task.findByIdAndUpdate(
-      req.params.id,
+    const task = await Task.findOneAndUpdate(
+      { _id: req.params.id, user: req.user._id },
       { $set: updateFields },
       {
         new: true, // Return the updated document
@@ -178,7 +179,7 @@ const updateTask = async (req, res) => {
  */
 const deleteTask = async (req, res) => {
   try {
-    const task = await Task.findByIdAndDelete(req.params.id);
+    const task = await Task.findOneAndDelete({ _id: req.params.id, user: req.user._id });
 
     if (!task) {
       return res.status(404).json({
