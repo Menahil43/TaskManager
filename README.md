@@ -1,11 +1,20 @@
-# 📋 Task Manager - Full-Stack CRUD Application
+# TaskManager - Full-Stack Task Management Application
 
-A complete full-stack CRUD application for managing tasks, built with **Node.js + Express + MongoDB** (backend) and **React + Vite** (frontend).
+A complete full-stack task management application with secure authentication, built with **Node.js + Express + MongoDB** (backend) and **React + Vite** (frontend).
 
 ## 🚀 Features
 
+### Authentication System
+- ✅ User registration with secure password hashing (bcrypt)
+- ✅ JWT-based authentication with token expiry
+- ✅ Protected routes with auth middleware
+- ✅ Client-side form validation
+- ✅ Password strength indicator
+- ✅ Persistent login sessions via localStorage
+
 ### Backend (REST API)
 - ✅ Full CRUD operations: Create, Read, Update, Delete tasks
+- ✅ User-scoped data (users only see their own tasks)
 - ✅ MongoDB integration with Mongoose ODM
 - ✅ Request validation with express-validator
 - ✅ Meaningful HTTP status codes and JSON responses
@@ -15,17 +24,16 @@ A complete full-stack CRUD application for managing tasks, built with **Node.js 
 
 ### Frontend (React + Vite)
 - ✅ Responsive UI with modern design
-- ✅ Axios for API communication
+- ✅ Axios for API communication with JWT interceptors
+- ✅ Auth context provider for global state management
+- ✅ Login and Registration pages
+- ✅ Protected dashboard page
+- ✅ Landing page with feature overview
+- ✅ Responsive navbar with mobile hamburger menu
 - ✅ Form to create and edit tasks
 - ✅ List displaying all tasks with priority badges
-- ✅ Edit functionality with pre-filled form
 - ✅ Delete with confirmation dialog
-- ✅ Auto-refresh UI after CRUD operations (no page reload)
-- ✅ Loading indicators during all operations
-- ✅ Success/error notification messages
-- ✅ Empty state when no tasks exist
-- ✅ Disabled buttons during requests
-- ✅ Clean, modular, reusable components
+- ✅ Loading indicators and notifications
 
 ## 📂 Project Structure
 
@@ -35,14 +43,18 @@ task-manager/
 │   ├── config/
 │   │   └── db.js              # MongoDB connection
 │   ├── controllers/
+│   │   ├── authController.js  # Auth logic (register/login/profile)
 │   │   └── taskController.js  # CRUD logic
 │   ├── middleware/
+│   │   ├── auth.js            # JWT authentication middleware
 │   │   └── errorHandler.js    # Error handling
 │   ├── models/
+│   │   ├── User.js            # User schema/model
 │   │   └── Task.js            # Task schema/model
 │   ├── routes/
-│   │   └── taskRoutes.js      # API routes + validation
-│   ├── .env.example           # Environment variable template
+│   │   ├── authRoutes.js      # Auth API routes
+│   │   └── taskRoutes.js      # Task API routes + validation
+│   ├── .env                   # Environment variables
 │   ├── package.json
 │   └── server.js              # Entry point
 ├── client/                    # Frontend
@@ -50,19 +62,29 @@ task-manager/
 │   │   └── vite.svg
 │   ├── src/
 │   │   ├── components/
+│   │   │   ├── Navbar.jsx
+│   │   │   ├── ProtectedRoute.jsx
 │   │   │   ├── ConfirmDialog.jsx
 │   │   │   ├── LoadingSpinner.jsx
 │   │   │   ├── Notification.jsx
 │   │   │   ├── TaskCard.jsx
 │   │   │   ├── TaskForm.jsx
 │   │   │   └── TaskList.jsx
+│   │   ├── context/
+│   │   │   └── AuthContext.jsx
+│   │   ├── pages/
+│   │   │   ├── Home.jsx
+│   │   │   ├── Login.jsx
+│   │   │   ├── Register.jsx
+│   │   │   └── Dashboard.jsx
 │   │   ├── services/
-│   │   │   └── api.js         # Axios API service
+│   │   │   ├── api.js         # Task API service
+│   │   │   └── authApi.js     # Auth API service
 │   │   ├── styles/
-│   │   │   └── index.css      # Global styles
-│   │   ├── App.jsx            # Main app component
+│   │   │   ├── index.css      # Global styles
+│   │   │   └── auth.css       # Auth-specific styles
+│   │   ├── App.jsx            # Main app component with router
 │   │   └── main.jsx           # Entry point
-│   ├── .env.example
 │   ├── index.html
 │   ├── package.json
 │   └── vite.config.js
@@ -74,6 +96,16 @@ task-manager/
 
 ### Base URL: `http://localhost:5000/api`
 
+### Authentication Endpoints
+
+| Method | Endpoint               | Access  | Description                  |
+|--------|------------------------|---------|------------------------------|
+| POST   | `/api/auth/register`   | Public  | Register a new user          |
+| POST   | `/api/auth/login`      | Public  | Login and get JWT token      |
+| GET    | `/api/auth/profile`    | Private | Get current user's profile   |
+
+### Task Endpoints (all require authentication)
+
 | Method | Endpoint            | Description         | HTTP Status Codes          |
 |--------|---------------------|---------------------|----------------------------|
 | GET    | `/api/tasks`        | Get all tasks       | 200                        |
@@ -83,44 +115,6 @@ task-manager/
 | DELETE | `/api/tasks/:id`    | Delete task         | 200, 400, 404              |
 | GET    | `/api/health`       | Health check        | 200                        |
 
-### Task Schema
-
-| Field       | Type    | Required | Default  | Validation                  |
-|-------------|---------|----------|----------|-----------------------------|
-| title       | String  | Yes      | -        | Max 200 characters          |
-| description | String  | No       | ""       | Max 1000 characters         |
-| completed   | Boolean | No       | false    | -                           |
-| priority    | String  | No       | "medium" | Enum: low, medium, high     |
-| createdAt   | Date    | Auto     | -        | Auto-generated timestamps   |
-| updatedAt   | Date    | Auto     | -        | Auto-generated timestamps   |
-
-### Example Request / Response
-
-**POST /api/tasks**
-```json
-// Request
-{
-  "title": "Complete project report",
-  "description": "Finish the quarterly report for review",
-  "priority": "high"
-}
-
-// Response (201 Created)
-{
-  "success": true,
-  "message": "Task created successfully",
-  "data": {
-    "_id": "66a3f1c8e4b0d5f1a8c9b7e1",
-    "title": "Complete project report",
-    "description": "Finish the quarterly report for review",
-    "completed": false,
-    "priority": "high",
-    "createdAt": "2024-07-26T12:00:00.000Z",
-    "updatedAt": "2024-07-26T12:00:00.000Z"
-  }
-}
-```
-
 ## 🛠️ Setup & Installation
 
 ### Prerequisites
@@ -128,9 +122,10 @@ task-manager/
 - **MongoDB** (installed and running locally)
 - **npm** (comes with Node.js)
 
-### 1. Navigate to project
+### 1. Clone the repository
 ```bash
-cd task-manager
+git clone https://github.com/Menahil43/TaskManager.git
+cd TaskManager
 ```
 
 ### 2. Backend Setup
@@ -143,6 +138,17 @@ npm install
 ```bash
 cd ../client
 npm install
+```
+
+### 4. Configure Environment
+Edit `server/.env` with your settings. Default values work for local development:
+```
+PORT=5000
+NODE_ENV=development
+MONGODB_URI=mongodb://localhost:27017/task-manager
+JWT_SECRET=your-super-secret-jwt-key-change-in-production
+JWT_EXPIRE=7d
+FRONTEND_URL=http://localhost:5173
 ```
 
 ## 🏃 Running the Application
@@ -164,14 +170,26 @@ npm run dev
 ```
 Frontend starts at: **http://localhost:5173**
 
+Open **http://localhost:5173** in your browser to use the application.
+
+## 🔒 Security Features
+
+- Passwords hashed with bcryptjs (12 salt rounds)
+- JWT token with configurable expiration (7 days default)
+- Input validation on both client and server
+- Protected API routes via auth middleware
+- Tasks scoped per user
+- Graceful handling of expired/invalid tokens
+- 401 auto-redirect to login page
+- Strong password validation (uppercase, lowercase, number, special character)
+
 ## 📦 Tech Stack
 
-- **Backend**: Node.js, Express.js, Mongoose, MongoDB
-- **Frontend**: React 18, Vite, Axios
+- **Backend**: Node.js, Express.js, Mongoose, MongoDB, JWT, bcryptjs
+- **Frontend**: React 18, Vite, React Router, Axios
 - **Validation**: express-validator
 - **Styling**: Pure CSS with custom properties
 
 ## 📄 License
 
 MIT
-
